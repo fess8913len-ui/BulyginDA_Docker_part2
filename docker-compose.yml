@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  Bulygin-DA-netology-prometheus:
+    image: prom/prometheus:latest
+    container_name: Bulygin-DA-netology-prometheus
+    hostname: prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - Bulygin-DA-my-netology-hw
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - Bulygin-DA-netology-pushgateway 
+    restart: unless-stopped
+  Bulygin-DA-netology-pushgateway:
+    image: prom/pushgateway:latest
+    container_name: Bulygin-DA-netology-pushgateway
+    hostname: pushgateway
+    ports:
+      - "9091:9091"
+    networks:
+      - Bulygin-DA-my-netology-hw
+    restart: unless-stopped
+  Bulygin-DA-netology-grafana:
+    image: grafana/grafana:latest
+    container_name: Bulygin-DA-netology-grafana
+    hostname: grafana
+    ports:
+      - "80:3000"
+    networks:
+      - Bulygin-DA-my-netology-hw
+    environment:
+      - GF_PATHS_CONFIG=/etc/grafana/custom.ini
+    volumes:
+      - ./grafana/custom.ini:/etc/grafana/custom.ini:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:  # Запускать после прометеус
+      - Bulygin-DA-netology-prometheus
+    restart: unless-stopped
+networks:
+ Bulygin-DA-my-netology-hw:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.5.0.0/16
+          gateway: 10.5.0.1
+
+volumes:
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local 
